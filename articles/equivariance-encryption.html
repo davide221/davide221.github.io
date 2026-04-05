@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Equivariance Encryption for Private LLM Inference — Davide Cifarelli</title>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>></text></svg>">
+</head>
+<body>
+
+<a class="back-link" href="../articles.html">&lt;- articles</a>
+
+<section>
+  <h2>Jul 14, 2025</h2>
+  <h1 style="font-size:1.1rem;color:var(--accent);margin-bottom:1.5rem;font-weight:600;">Equivariance Encryption for Private LLM Inference</h1>
+
+  <div class="article-content">
+    <p>This article shows how we can leverage equivariant transformations to run LLM inference on encrypted data without losing model performance.</p>
+
+    <p>The problem is clear: you want to use powerful LLMs for sensitive data, but sending your private information to cloud providers is a privacy nightmare. Medical records, financial documents, legal contracts — all this sensitive stuff needs LLM processing, but traditional inference means exposing everything in plaintext.</p>
+
+    <p>What if we could encrypt the input, run inference on the encrypted data, and get back meaningful results? That's exactly what equivariant encryption enables.</p>
+
+    <h3>Equivariance</h3>
+
+    <p>Equivariance is a mathematical property where transforming the input leads to a predictable transformation of the output:</p>
+
+    <pre><code>f(g(x)) = h(f(x))</code></pre>
+
+    <p>Where:</p>
+    <ul>
+      <li><code>g</code> is our input transformation (encryption)</li>
+      <li><code>h</code> is the corresponding output transformation</li>
+      <li><code>f</code> is our model</li>
+    </ul>
+
+    <p>For LLM inference, this means we can encrypt user inputs, process them through a modified model, and decrypt the outputs to get the same results as if we processed the original data directly.</p>
+
+    <p>But implementing this is tricky. Most encryption schemes destroy the semantic relationships that LLMs depend on or add extra latency. We need something that encrypts the data while preserving enough structure for the model to work and be fast.</p>
+
+    <h3>Vocabulary Permutation</h3>
+
+    <p>We're starting with the simplest approach: vocabulary permutation. Think of it as a secret code where every word maps to a different word, but the relationships stay intact.</p>
+
+    <p>Let's consider the example: "The weather is sunny"</p>
+
+    <pre><code>"The"     → token 45  → encrypted token 892
+"weather" → token 156 → encrypted token 23
+"is"      → token 89  → encrypted token 445
+"sunny"   → token 234 → encrypted token 67
+
+Encrypted sequence: [892, 23, 445, 67]</code></pre>
+
+    <p>The beautiful part? We can twist the model to understand this encrypted vocabulary while maintaining all the semantic relationships it learned during training.</p>
+
+    <h3>Three Key Components</h3>
+
+    <p><strong>Encrypted Tokenizer:</strong></p>
+    <pre><code>encrypted_id = π(original_id)</code></pre>
+    <p>Where π is our secret permutation function generated from a client key.</p>
+
+    <p><strong>Permuted Embedding Layer:</strong> Instead of the original embedding matrix E, we create:</p>
+    <pre><code>E_new[encrypted_id] = E_original[original_id]</code></pre>
+
+    <p><strong>Permuted Output Head:</strong> The language modeling head outputs probabilities over encrypted tokens, maintaining the same distributions but in permuted space.</p>
+
+    <p>This creates perfect equivariance:</p>
+    <pre><code>Model_encrypted(π(tokens)) = π(Model_original(tokens))</code></pre>
+
+    <h3>Testing on Llama 3.2 1B</h3>
+
+    <p>We implemented this on Llama 3.2 1B to test real-world performance:</p>
+    <ul>
+      <li><strong>Model:</strong> Llama 3.2 1B Instruct</li>
+      <li><strong>Hardware:</strong> T4 GPU (CUDA required)</li>
+      <li><strong>Encryption:</strong> Cryptographically secure permutation from SHA-256 derived seeds</li>
+      <li><strong>Test prompts:</strong> Various categories from factual to creative</li>
+    </ul>
+
+    <p>The implementation replaces only the embedding and output layers — the core transformer blocks remain unchanged. This is crucial for maintaining the model's learned representations.</p>
+
+    <p>We only rearrange the embedding rows — no additional mathematical transformations. This preserves the semantic distances that make LLMs work:</p>
+    <pre><code>W_new[i] = W_original[π⁻¹(i)]</code></pre>
+
+    <h3>Practical Performance</h3>
+    <ul>
+      <li>Encryption/decryption: &lt;1ms overhead per request</li>
+      <li>Inference speed: Same as original model</li>
+      <li>Memory usage: Identical to base model</li>
+      <li>Model quality: Preserved (semantic relationships intact)</li>
+    </ul>
+
+    <h3>What's Next?</h3>
+
+    <p>This permutation approach is just the tip of the iceberg. The equivariance framework opens up possibilities for more sophisticated encryption schemes:</p>
+    <ul>
+      <li>Orthogonal transformations in embedding space</li>
+      <li>Multi-layer encryption with different transformations per layer</li>
+      <li>Dynamic permutations that change based on context</li>
+    </ul>
+
+    <p>Can we build encryption schemes that are both cryptographically secure and preserve model performance? How do we balance privacy, security and utility in production systems?</p>
+  </div>
+</section>
+
+<footer>
+  <a href="https://github.com/davide221">github</a>
+  <a href="https://huggingface.co/davide221">huggingface</a>
+  <a href="https://linkedin.com/in/davide-cifarelli">linkedin</a>
+  <a href="https://x.com/davideciffa">x.com</a>
+  <a href="mailto:davide@cifarelli.tech">email</a>
+</footer>
+
+</body>
+</html>

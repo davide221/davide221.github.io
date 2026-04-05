@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Evolutionary Optimization for LLM RAG Edge Cases — Davide Cifarelli</title>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>></text></svg>">
+</head>
+<body>
+
+<a class="back-link" href="../articles.html">&lt;- articles</a>
+
+<section>
+  <h2>Oct 12, 2024</h2>
+  <h1 style="font-size:1.1rem;color:var(--accent);margin-bottom:1.5rem;font-weight:600;">Evolutionary Optimization for LLM RAG Edge Cases</h1>
+
+  <div class="article-content">
+    <p>AI systems based on Large Language Models are becoming increasingly complex, posing significant testing challenges.</p>
+
+    <p>This article shows how our engine can uncover 10x more system failures compared to standard benchmarking methods.</p>
+
+    <h3>Setup</h3>
+
+    <p>Our experiment stress-tests a simple Retrieval-Augmented Generation (RAG) system using 200 document chunks, powered by the GPT-4o model. We chose this test for three key reasons:</p>
+    <ul>
+      <li>Testing RAG across multiple documents is very time-consuming, and current methods lack reliability</li>
+      <li>This scenario is compact enough for effective demonstration (n_docs=200, n_agents=1)</li>
+      <li>The ground truth is contained within the document context, enabling our engine to perform optimal searches</li>
+    </ul>
+
+    <p>We selected the <strong>medical domain</strong> for our tests — a field where copilot errors are unacceptable.</p>
+
+    <p>Metrics under evaluation: context precision, context recall, faithfulness, answer correctness.</p>
+
+    <h3>Dataset Analysis</h3>
+
+    <p>We begin by assessing the assistant with established market solutions for evaluation. First, we use our engine to analyze the evaluation dataset distributions. Unfortunately, synthetic generated datasets often lack balance in their testing space, which we aim to identify and address.</p>
+
+    <img src="../images/rag-embeddings-pca.png" alt="Question Embeddings PCA visualization">
+    <img src="../images/rag-complexity-initial.png" alt="Initial Question Complexity Distribution — imbalanced">
+
+    <p>Our preliminary analysis, prior to test execution, has uncovered several dataset issues:</p>
+    <ul>
+      <li>Uneven distribution of document chunk usage</li>
+      <li>Imbalance in query complexity</li>
+      <li>Potential for optimizing the embeddings test space distribution</li>
+    </ul>
+
+    <p>Now, let's examine the test results to identify any strange patterns.</p>
+
+    <img src="../images/rag-evolution-chart.png" alt="RAG test results visualization">
+
+    <p>Initial analysis reveals minimal context-related issues. The OpenAI model is performing efficiently, allowing us to concentrate our efforts on improving answer correctness and evolving the dataset.</p>
+
+    <img src="../images/rag-clusters.png" alt="Question Embeddings — Faithfulness and Answer Relevancy Clusters">
+
+    <p>Our engine has identified and clustered the primary blind spots in the model's responses. We've normalized the unbalanced dataset ratio to precisely pinpoint the main issues per dataset unit. This analysis phase sets the stage for our evolution cycle.</p>
+
+    <h3>Evolution</h3>
+
+    <p>The engine extracts features from keywords in questions that stumped the model. It generates a new synthetic test space by shuffling and masking these keywords and their neighbors, expanding our evaluation scope.</p>
+
+    <img src="../images/rag-complexity-evolved.png" alt="Evolved Question Complexity Distribution — balanced">
+
+    <p>The evaluation space has undergone a great transformation after just one iteration, driven by key improvements in dataset balance, targeted enhancement of faulty areas, refined feature extraction, and optimized neighbor search.</p>
+
+    <p>We set an evolution budget of 100 iterations (i=100) to explore the potential:</p>
+
+    <pre><code>E(i) = Σ (Cₖ / Eₖ) · log₂(1 + Kₖ)
+
+where:
+  Cₖ = cluster growth at iteration k
+  Eₖ = error units at iteration k
+  Kₖ = number of keyword clusters
+  i  = iteration number</code></pre>
+
+    <img src="../images/rag-metrics.png" alt="RAG evaluation metrics — Context Recall, Context Precision, Faithfulness, Answer Relevancy">
+
+    <p>The evolution expanded our testing space dynamically, scaling both clusters and faulty answers effectively.</p>
+
+    <p>Cluster keyword growth outweighs error unit increases in importance — it broadens test coverage to new topics, while errors can accumulate within familiar areas.</p>
+
+    <p>Our engine achieved a <strong>10x increase in keyword clusters</strong> over few iterations, revealing unexpected AI system weaknesses.</p>
+
+    <p>This progress in automatic failure discovery for AI systems is promising, but it's just the beginning. We're committed to further advancing this technology, pushing towards more comprehensive AI testing and reliability.</p>
+  </div>
+</section>
+
+<footer>
+  <a href="https://github.com/davide221">github</a>
+  <a href="https://huggingface.co/davide221">huggingface</a>
+  <a href="https://linkedin.com/in/davide-cifarelli">linkedin</a>
+  <a href="https://x.com/davideciffa">x.com</a>
+  <a href="mailto:davide@cifarelli.tech">email</a>
+</footer>
+
+</body>
+</html>

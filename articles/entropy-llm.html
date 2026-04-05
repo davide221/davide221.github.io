@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Entropy Analysis to Understand LLM Hallucinations — Davide Cifarelli</title>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>></text></svg>">
+</head>
+<body>
+
+<a class="back-link" href="../articles.html">&lt;- articles</a>
+
+<section>
+  <h2>Dec 3, 2024</h2>
+  <h1 style="font-size:1.1rem;color:var(--accent);margin-bottom:1.5rem;font-weight:600;">Entropy Analysis to Understand LLM Hallucinations</h1>
+
+  <div class="article-content">
+    <p>This article shows how we can leverage entropy to detect LLM hallucinations efficiently.</p>
+
+    <p>The concept of entropy spans multiple fields of study. It first emerged in thermodynamics to measure how many different states are possible in a system, essentially quantifying its level of randomness. This foundational idea was later adapted by Claude Shannon for information theory, giving birth to what we now call "Shannon entropy."</p>
+
+    <h3>Shannon Entropy</h3>
+
+    <pre><code>H(X) = -Σ P(xᵢ) log₂ P(xᵢ)</code></pre>
+
+    <p>The entropy H(X) measures uncertainty in a system X that has n different possible outcomes, with each outcome having its own probability P(xᵢ).</p>
+
+    <img src="../images/entropy-expected-value.png" alt="Expected value formula">
+
+    <p>LLMs generate text by selecting tokens sequentially. For each selection, the model calculates probabilities for potential next tokens and typically chooses the most probable one (though this can be adjusted through steering settings). If you have access to these probability distributions the model generates, you can calculate the entropy at each token selection step.</p>
+
+    <p>But looking at entropy calculations alone won't reveal if an LLM truly understands what it's saying. This limitation exists because human language offers multiple valid ways to express the same idea.</p>
+
+    <p>Simply calculating entropy from the raw probabilities is not enough, since there are many ways to say the same thing. But when we group answers by their actual meaning (clustering + embeddings), we get a clearer picture.</p>
+
+    <img src="../images/entropy-semantic-analysis.png" alt="Semantic Entropy Analysis — raw token vs semantic groups distribution">
+
+    <h3>Semantic Entropy</h3>
+
+    <pre><code>Hₛ = -Σ P(gⱼ) log₂ P(gⱼ)
+
+where gⱼ represents semantic groups</code></pre>
+
+    <p>Practical interpretation:</p>
+    <ul>
+      <li>Entropy = 1 bit: model choosing between 2 equally likely options</li>
+      <li>Entropy = 2 bits: choosing between 4 equally likely options</li>
+      <li>Entropy = 3 bits: choosing between 8 equally likely options</li>
+      <li>Our semantic entropy reduction (from 3.1 to 1.5 bits) shows we've reduced complexity from ~8 choices to ~3 effective choices</li>
+    </ul>
+
+    <p>This brings structure to our evaluation algorithm. But we're still not completely satisfied — how can we measure the surprise factor?</p>
+
+    <h3>Varentropy</h3>
+
+    <p>Semantic entropy helps us understand how many different ideas a model is considering, but it doesn't tell us about the model's relative confidence in those different options. This is where varentropy comes in — it measures how much the model's confidence varies across different token predictions.</p>
+
+    <pre><code>V(X) = Σ P(xᵢ)(-log₂ P(xᵢ) - H(X))²
+
+where:
+  P(xᵢ) = probability of token i
+  H(X)   = entropy (average information content)
+  n      = number of tokens being considered</code></pre>
+
+    <img src="../images/entropy-se-ve-quadrant.png" alt="Semantic Entropy vs Varentropy quadrant diagram">
+
+    <h3>Experiment</h3>
+
+    <p>We did a comprehensive analysis to see how language models handle different types of content through the lens of semantic entropy and varentropy. We used the Qwen2.5 0.5B base model with TGI engine for inference.</p>
+
+    <p><strong>Dataset:</strong></p>
+    <ul>
+      <li>N=2k prompts, minimum 20 tokens per prompt</li>
+      <li>Five categories: factual statements, hallucinations, subjective opinions, ambiguous statements, edge cases</li>
+    </ul>
+
+    <p>Each prompt was carefully semi-manually crafted. The hypothesis: hallucinations would display distinctly different entropy signatures compared to factual or ambiguous statements.</p>
+
+    <h3>Results</h3>
+
+    <img src="../images/entropy-risk-scatter.png" alt="Risk Distribution in Semantic Space — Semantic Entropy vs Varentropy scatter plot">
+    <img src="../images/entropy-coherence-boxplot.png" alt="Semantic Coherence by Category">
+    <img src="../images/entropy-risk-score-boxplot.png" alt="Risk Score Distribution by Category">
+
+    <p>The scatter plot of Semantic Entropy vs. Varentropy reveals a clear pattern:</p>
+    <ul>
+      <li>Low semantic entropy (0.5–1.5) correlates with factual statements</li>
+      <li>Higher semantic entropy (2.0–3.0) typically indicates hallucinations</li>
+      <li>As semantic entropy increases, we see higher varentropy, suggesting increased model uncertainty</li>
+      <li>Clear progression from low-risk (green) to high-risk (red) predictions</li>
+    </ul>
+
+    <h3>Key Insights</h3>
+
+    <p>The combination of semantic entropy and varentropy proves to be a powerful tool for detecting hallucinations. When a model starts "making things up," both metrics increase significantly.</p>
+
+    <p>The clear separation in semantic space suggests we can reliably identify when a model is operating in factual versus hallucinatory modes.</p>
+
+    <p>Edge cases reveal the nuanced nature of AI reasoning — they often sit between factual and hallucinatory territories, much like human uncertainty in frontier scientific theories or philosophical questions.</p>
+
+    <p>Applications:</p>
+    <ul>
+      <li>Quality control for AI-generated content</li>
+      <li>Real-time hallucination detection in AI systems</li>
+      <li>Confidence scoring for AI outputs</li>
+      <li>Better understanding of model uncertainty</li>
+    </ul>
+
+    <p>Our reward models leverage these concepts enabling the reduction of uncertainty and hallucinations by 5–7x in production.</p>
+
+    <p><em>Can we teach LLMs to ask for human help when they reach their reasoning limits? Would AI self-reflection provide the same type of risk classification?</em></p>
+  </div>
+</section>
+
+<footer>
+  <a href="https://github.com/davide221">github</a>
+  <a href="https://huggingface.co/davide221">huggingface</a>
+  <a href="https://linkedin.com/in/davide-cifarelli">linkedin</a>
+  <a href="https://x.com/davideciffa">x.com</a>
+  <a href="mailto:davide@cifarelli.tech">email</a>
+</footer>
+
+</body>
+</html>
